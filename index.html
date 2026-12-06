@@ -1,241 +1,287 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>統計分析工具｜ANOVA 與事後檢定</title>
 
 <script src="https://cdn.jsdelivr.net/npm/jstat@1.9.6/dist/jstat.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+
 <style>
 :root {
-  --primary:#315c91;
-  --light:#edf3fa;
-  --border:#dce3ec;
-  --text:#263445;
-  --muted:#68778a;
-  --green:#198754;
-  --red:#c0392b;
+  --primary: #315c91;
+  --light: #edf3fa;
+  --border: #dce3ec;
+  --text: #263445;
+  --muted: #68778a;
+  --green: #198754;
+  --red: #c0392b;
 }
-* { box-sizing:border-box; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 body {
-  margin:0;
-  background:#f4f6fa;
-  color:var(--text);
-  font-family:"Microsoft JhengHei",Arial,sans-serif;
-  line-height:1.6;
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f6fa;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", Arial, sans-serif;
+  line-height: 1.6;
 }
 .container {
-  max-width:1100px;
-  margin:35px auto;
-  padding:0 20px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 32px auto 16px;
+  padding: 0 20px;
+  flex: 1;
 }
-header { margin-bottom:25px; }
-h1 { font-size:27px; margin:0 0 6px; }
-.subtitle { color:var(--muted); }
+header { margin-bottom: 22px; }
+h1 { font-size: 27px; margin: 0 0 6px; letter-spacing: -0.3px; }
+.subtitle { color: var(--muted); font-size: 14px; }
 .card {
-  background:white;
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:22px;
-  margin-bottom:20px;
-  box-shadow:0 2px 8px #26344508;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 10px rgba(38, 52, 69, 0.04);
 }
-h2 { font-size:19px; margin:0 0 16px; }
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.card-header h2 { margin: 0; }
+h2 { font-size: 19px; margin: 0 0 16px; }
+.hint { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
 .group {
-  border:1px solid var(--border);
-  border-radius:9px;
-  padding:15px;
-  margin-bottom:12px;
-  background:#fcfdff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: #fcfdff;
 }
 .group-head {
-  display:flex;
-  gap:12px;
-  align-items:center;
-  margin-bottom:10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
 }
-.group-head input { flex:1; }
-input,textarea {
-  font:inherit;
-  border:1px solid #cbd5e1;
-  border-radius:7px;
-  padding:10px 12px;
-  background:white;
-  color:var(--text);
+.group-badge {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.group-head input { flex: 1; min-width: 0; }
+input, textarea {
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: white;
+  color: var(--text);
+  transition: border-color .15s, box-shadow .15s;
 }
 textarea {
-  width:100%;
-  min-height:105px;
-  resize:vertical;
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.5;
 }
-input:focus,textarea:focus {
-  outline:2px solid #b7d0ee;
-  border-color:var(--primary);
+input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(49, 92, 145, 0.15);
 }
 button {
-  border:0;
-  border-radius:7px;
-  padding:10px 17px;
-  cursor:pointer;
-  font-size:14px;
-  font-weight:600;
-  transition:.15s;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: opacity .15s, transform .05s;
 }
-button:hover { opacity:.85; }
-.primary { background:var(--primary);color:white; }
-.secondary { background:var(--light);color:var(--primary); }
-.danger { background:#fcebea;color:var(--red); }
-.success { background:var(--green);color:white; }
-.small { padding:7px 12px; }
-.actions {
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-  margin-top:15px;
+button:active { transform: scale(0.98); }
+.primary { background: var(--primary); color: white; }
+.secondary { background: var(--light); color: var(--primary); }
+.danger { background: #fcebea; color: var(--red); }
+.success { background: var(--green); color: white; }
+.small { padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+.actions-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
 }
-.hint { font-size:13px;color:var(--muted); }
-.result { display:none; }
+.sub-actions { display: flex; gap: 10px; }
+.sub-actions button { flex: 1; }
+.btn-analyze {
+  width: 100%;
+  padding: 13px;
+  font-size: 15px;
+  box-shadow: 0 2px 6px rgba(49, 92, 145, 0.2);
+}
+.actions { display: flex; gap: 10px; margin-top: 18px; }
+.actions button { width: 100%; padding: 12px; }
+.result { display: none; }
 .result-grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-  gap:12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
 }
-.metric {
-  padding:14px;
-  border-radius:8px;
-  background:var(--light);
+.metric { padding: 13px; border-radius: 10px; background: var(--light); }
+.metric small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+.metric strong { font-size: 18px; word-break: break-word; }
+.decision-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 15px;
+  font-size: 14px;
 }
-.metric small { display:block;color:var(--muted); }
-.metric strong { font-size:19px; }
+.decision-box p { margin: 6px 0; }
 .status {
-  display:inline-block;
-  border-radius:5px;
-  padding:3px 9px;
-  font-size:13px;
-  font-weight:bold;
+  display: inline-block;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
 }
-.pass { background:#d9f2e3;color:#146c43; }
-.fail { background:#fbe4e2;color:#b02a37; }
-.neutral { background:#e8edf3;color:#526174; }
-.table-wrap { overflow-x:auto; }
-table {
-  width:100%;
-  border-collapse:collapse;
-  font-size:13px;
-  margin-top:8px;
-  white-space:nowrap;
+.pass { background: #d9f2e3; color: #146c43; }
+.fail { background: #fbe4e2; color: #b02a37; }
+.neutral { background: #e8edf3; color: #526174; }
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-top: 8px;
 }
-th,td {
-  border:1px solid var(--border);
-  padding:10px;
-  text-align:center;
+table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+th, td {
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: center;
 }
-th { background:#edf3fa;font-weight:700; }
-tbody tr:nth-child(even) { background:#fafbfd; }
+th:last-child, td:last-child { border-right: none; }
+tr:last-child td { border-bottom: none; }
+th { background: #edf3fa; font-weight: 700; }
+tbody tr:nth-child(even) { background: #fafbfd; }
 .section-title {
-  margin-top:25px;
-  margin-bottom:8px;
-  font-size:16px;
-  font-weight:bold;
+  margin-top: 24px;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
+.scroll-tip { display: none; font-size: 11px; font-weight: normal; color: var(--muted); }
 .note {
-  background:#fff8e7;
-  border-left:4px solid #e5aa35;
-  padding:12px 15px;
-  font-size:13px;
-  margin-top:15px;
+  background: #fff8e7;
+  border-left: 4px solid #e5aa35;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 15px;
+  font-size: 13px;
+  margin-top: 16px;
 }
-.error {
-  color:var(--red);
-  font-weight:600;
-  margin-top:12px;
-}
+.error { color: var(--red); font-weight: 600; font-size: 14px; margin-top: 12px; }
 footer {
-  text-align:center;
-  color:var(--muted);
-  font-size:12px;
-  padding:15px;
+  margin-top: auto;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 20px 15px 24px;
 }
-@media(max-width:600px) {
-  .container { padding:0 12px;margin-top:20px; }
-  .card { padding:15px; }
-  h1 { font-size:22px; }
+
+@media (max-width: 600px) {
+  .container { padding: 0 14px; margin-top: 18px; }
+  header { margin-bottom: 16px; }
+  h1 { font-size: 23px; }
+  .subtitle { font-size: 13px; }
+  .card { padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+  h2 { font-size: 18px; }
+  .group { padding: 12px; }
+  .group-head { gap: 8px; }
+  .result-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric { padding: 11px; }
+  .metric strong { font-size: 16px; }
+  .scroll-tip { display: inline; }
 }
 </style>
 </head>
 
 <body>
 <div class="container">
+  <header>
+    <h1>統計分析工具</h1>
+    <div class="subtitle">One-way ANOVA｜Welch's ANOVA｜Post Hoc Tests</div>
+  </header>
 
-<header>
-  <h1>統計分析工具</h1>
-  <div class="subtitle">
-    One-way ANOVA｜Welch's ANOVA｜Post Hoc Tests
-  </div>
-</header>
-
-<div class="card">
-  <h2>一、輸入實驗數據</h2>
-  <p class="hint">
-    每組輸入數值即可。支援逗號、空格、Tab、換行分隔，
-    可直接從 Excel 複製整欄貼上。
-  </p>
-
-  <div id="groups"></div>
-
-  <div class="actions">
-    <button class="secondary" onclick="addGroup()">＋ 新增組別</button>
-    <button class="primary" onclick="analyze()">開始統計分析</button>
-    <button class="danger" onclick="resetAll()">清除全部</button>
-  </div>
-  <div id="error" class="error"></div>
-</div>
-
-<div class="card result" id="result">
-  <h2>二、統計檢定結果</h2>
-
-  <div class="result-grid" id="metrics"></div>
-
-  <div class="section-title">檢定流程與判定</div>
-  <div id="decision"></div>
-
-  <div class="section-title">三、各組描述性統計</div>
-  <div class="table-wrap">
-    <table id="descTable"></table>
+  <div class="card">
+    <div class="card-header">
+      <h2>一、輸入實驗數據</h2>
+      <button class="secondary small" onclick="loadSample()">載入範例</button>
+    </div>
+    <p class="hint">每組輸入數值即可。支援逗號、空格、Tab、換行分隔，可直接從 Excel 複製整欄貼上。</p>
+    <div id="groups"></div>
+    <div class="actions-group">
+      <div class="sub-actions">
+        <button class="secondary" onclick="addGroup()">＋ 新增組別</button>
+        <button class="danger" onclick="resetAll()">清除全部</button>
+      </div>
+      <button class="primary btn-analyze" onclick="analyze()">開始統計分析</button>
+    </div>
+    <div id="error" class="error"></div>
   </div>
 
-  <div class="section-title">四、事後檢定兩兩比較</div>
-  <div class="table-wrap">
-    <table id="postTable"></table>
-  </div>
-
-  <div class="note" id="notes"></div>
-
-  <div class="actions">
-    <button class="success" onclick="exportExcel()">
-      ↓ 下載固定格式 Excel 報表
-    </button>
+  <div class="card result" id="result">
+    <h2>二、統計檢定結果</h2>
+    <div class="result-grid" id="metrics"></div>
+    <div class="section-title">檢定流程與判定</div>
+    <div class="decision-box" id="decision"></div>
+    <div class="section-title">
+      <span>三、各組描述性統計</span>
+      <span class="scroll-tip">← 左右滑動表格 →</span>
+    </div>
+    <div class="table-wrap"><table id="descTable"></table></div>
+    <div class="section-title">
+      <span>四、事後檢定兩兩比較</span>
+      <span class="scroll-tip">← 左右滑動表格 →</span>
+    </div>
+    <div class="table-wrap"><table id="postTable"></table></div>
+    <div class="note" id="notes"></div>
+    <div class="actions">
+      <button class="success" onclick="exportExcel()">↓ 下載固定格式 Excel 報表</button>
+    </div>
   </div>
 </div>
 
 <footer>
   Statistical Analysis Tool | jStat + SheetJS
-  <br>顯著水準 α = 0.05
-  <br>© 2026 Champion All Rights Reserved. 
+  <br>顯著水準 &alpha; = 0.05
+  <br>&copy; 2026 Champion All Rights Reserved. 
   <br>網頁設計：Champion AI
 </footer>
-
-</div>
 
 <script>
 const alpha = 0.05;
 let groupCounter = 0;
 let lastResult = null;
 
-function addGroup(name="",data="") {
+function addGroup(name = "", data = "") {
   groupCounter++;
   const id = groupCounter;
   const div = document.createElement("div");
@@ -244,733 +290,470 @@ function addGroup(name="",data="") {
 
   div.innerHTML = `
     <div class="group-head">
-      <strong>組別 ${id}</strong>
-      <input class="group-name" placeholder="組別名稱"
-        value="${escapeHTML(name)}">
-      <button class="danger small"
-        onclick="removeGroup(${id})">刪除</button>
+      <span class="group-badge">組別 ${id}</span>
+      <input class="group-name" placeholder="名稱（選填）" value="${escapeHTML(name)}">
+      <button class="danger small" onclick="removeGroup(${id})">刪除</button>
     </div>
-    <textarea class="group-data"
-      placeholder="例如：12.3, 13.5, 14.2&#10;15.1&#10;16.3">${escapeHTML(data)}</textarea>
+    <textarea class="group-data" placeholder="輸入數值，例如：12.3, 13.5, 14.2&#10;或直接貼上 Excel 整欄數據">${escapeHTML(data)}</textarea>
   `;
   document.getElementById("groups").appendChild(div);
 }
 
 function escapeHTML(s) {
-  return String(s).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",
-    '"':"&quot;","'":"&#39;"
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[c]);
 }
 
 function removeGroup(id) {
-  const el=document.getElementById("group_"+id);
-  if(el) el.remove();
+  const el = document.getElementById("group_" + id);
+  if (el) el.remove();
 }
 
 function resetAll() {
-  document.getElementById("groups").innerHTML="";
-  document.getElementById("result").style.display="none";
-  document.getElementById("error").textContent="";
-  lastResult=null;
-  groupCounter=0;
-  addGroup("組別 A");
-  addGroup("組別 B");
-  addGroup("組別 C");
+  document.getElementById("groups").innerHTML = "";
+  document.getElementById("result").style.display = "none";
+  document.getElementById("error").textContent = "";
+  lastResult = null;
+  groupCounter = 0;
+  addGroup();
+  addGroup();
+}
+
+function loadSample() {
+  document.getElementById("groups").innerHTML = "";
+  document.getElementById("result").style.display = "none";
+  document.getElementById("error").textContent = "";
+  lastResult = null;
+  groupCounter = 0;
+  addGroup("組別1", "21.4, 22.1, 20.8, 23.0, 21.9");
+  addGroup("組別2", "25.6, 26.2, 24.9, 27.1, 25.8");
+  addGroup("組別3", "29.3, 30.1, 28.7, 31.0, 29.8");
 }
 
 function getData() {
-  const nodes=[...document.querySelectorAll(".group")];
-  const groups=[];
+  const nodes = [...document.querySelectorAll(".group")];
+  const groups = [];
 
-  nodes.forEach((node,i)=>{
-    const name=node.querySelector(".group-name").value.trim()
-      || "組別 "+(i+1);
+  nodes.forEach((node, i) => {
+    const name = node.querySelector(".group-name").value.trim() || "組別 " + (i + 1);
+    const raw = node.querySelector(".group-data").value.trim();
+    const values = raw.split(/[,\s，、;；]+/).filter(x => x !== "").map(Number);
 
-    const raw=node.querySelector(".group-data").value.trim();
+    if (values.some(x => !Number.isFinite(x))) throw new Error(name + " 含有無效數字。");
+    if (values.length < 2) throw new Error(name + " 至少需要 2 筆有效數據。");
 
-    const values=raw.split(/[,\s，、;；]+/)
-      .filter(x=>x!=="")
-      .map(Number);
-
-    if(values.some(x=>!Number.isFinite(x))) {
-      throw new Error(name+" 含有無效數字。");
-    }
-
-    if(values.length<2) {
-      throw new Error(name+" 至少需要 2 筆有效數據。");
-    }
-
-    groups.push({name,values});
+    groups.push({ name, values });
   });
 
-  if(groups.length<2) throw new Error("至少需要兩組數據。");
-
+  if (groups.length < 2) throw new Error("至少需要兩組數據。");
   return groups;
 }
 
-// ---------- 基本數學函數 ----------
+const J = jStat;
+function mean(a) { return J.mean(a); }
+function variance(a) { return J.variance(a, true); }
+function sd(a) { return J.stdev(a, true); }
+function median(a) { return J.median(a); }
+function sum(a) { return a.reduce((x, y) => x + y, 0); }
 
-const J=jStat;
-
-function mean(a) {
-  return J.mean(a);
-}
-function variance(a) {
-  return J.variance(a,true);
-}
-function sd(a) {
-  return J.stdev(a,true);
-}
-function median(a) {
-  return J.median(a);
-}
-function sum(a) {
-  return a.reduce((x,y)=>x+y,0);
-}
-function fmt(x,d=4) {
-  if(x===null || !Number.isFinite(x)) return "—";
+function fmt(x, d = 4) {
+  if (x === null || !Number.isFinite(x)) return "—";
   return x.toFixed(d);
 }
 function pFmt(p) {
-  if(!Number.isFinite(p)) return "—";
-  if(p<0.0001) return "< 0.0001";
+  if (!Number.isFinite(p)) return "—";
+  if (p < 0.0001) return "< 0.0001";
   return p.toFixed(5);
 }
-function pF(F,df1,df2) {
-  return Math.max(0,Math.min(1,1-J.centralF.cdf(F,df1,df2)));
+function pF(F, df1, df2) {
+  return Math.max(0, Math.min(1, 1 - J.centralF.cdf(F, df1, df2)));
 }
-function pT(t,df) {
-  return Math.max(0,Math.min(1,2*(1-J.studentt.cdf(Math.abs(t),df))));
+function pT(t, df) {
+  return Math.max(0, Math.min(1, 2 * (1 - J.studentt.cdf(Math.abs(t), df))));
 }
-
-// ---------- 描述性統計 ----------
 
 function descriptive(groups) {
-  return groups.map(g=>({
-    name:g.name,
-    n:g.values.length,
-    mean:mean(g.values),
-    sd:sd(g.values),
-    median:median(g.values),
-    min:Math.min(...g.values),
-    max:Math.max(...g.values)
+  return groups.map(g => ({
+    name: g.name,
+    n: g.values.length,
+    mean: mean(g.values),
+    sd: sd(g.values),
+    median: median(g.values),
+    min: Math.min(...g.values),
+    max: Math.max(...g.values)
   }));
 }
 
-// ---------- One-way ANOVA ----------
-
 function oneWay(groups) {
-  const all=groups.flatMap(g=>g.values);
-  const N=all.length;
-  const k=groups.length;
-  const grand=mean(all);
+  const all = groups.flatMap(g => g.values);
+  const N = all.length;
+  const k = groups.length;
+  const grand = mean(all);
 
-  const ssb=sum(groups.map(g=>
-    g.values.length*Math.pow(mean(g.values)-grand,2)
-  ));
+  const ssb = sum(groups.map(g => g.values.length * Math.pow(mean(g.values) - grand, 2)));
+  const ssw = sum(groups.map(g => sum(g.values.map(x => Math.pow(x - mean(g.values), 2)))));
 
-  const ssw=sum(groups.map(g=>
-    sum(g.values.map(x=>Math.pow(x-mean(g.values),2)))
-  ));
+  const df1 = k - 1;
+  const df2 = N - k;
+  const msb = ssb / df1;
+  const msw = ssw / df2;
+  const F = msb / msw;
 
-  const df1=k-1;
-  const df2=N-k;
-  const msb=ssb/df1;
-  const msw=ssw/df2;
-  const F=msb/msw;
-
-  return {
-    name:"One-way ANOVA",
-    F,df1,df2,
-    p:pF(F,df1,df2),
-    ssb,ssw,msb,msw
-  };
+  return { name: "One-way ANOVA", F, df1, df2, p: pF(F, df1, df2), ssb, ssw, msb, msw };
 }
 
-// ---------- Levene's test (Median centered) ----------
-
 function levene(groups) {
-  const deviations=groups.map(g=>{
-    const m=median(g.values);
-    return {
-      name:g.name,
-      values:g.values.map(x=>Math.abs(x-m))
-    };
+  const deviations = groups.map(g => {
+    const m = median(g.values);
+    return { name: g.name, values: g.values.map(x => Math.abs(x - m)) };
   });
   return oneWay(deviations);
 }
 
-// ---------- Welch's ANOVA ----------
-
 function welch(groups) {
-  const k=groups.length;
-  const means=groups.map(g=>mean(g.values));
-  const vars=groups.map(g=>variance(g.values));
-  const ns=groups.map(g=>g.values.length);
+  const k = groups.length;
+  const means = groups.map(g => mean(g.values));
+  const vars = groups.map(g => variance(g.values));
+  const ns = groups.map(g => g.values.length);
 
-  const w=ns.map((n,i)=>n/vars[i]);
-  const W=sum(w);
-  const weightedMean=sum(w.map((x,i)=>x*means[i]))/W;
+  const w = ns.map((n, i) => n / vars[i]);
+  const W = sum(w);
+  const weightedMean = sum(w.map((x, i) => x * means[i])) / W;
 
-  const A=sum(w.map((x,i)=>Math.pow(means[i]-weightedMean,2)));
-  const correction=sum(w.map((x,i)=>
-    Math.pow(1-x/W,2)/(ns[i]-1)
-  ));
+  const A = sum(w.map((x, i) => Math.pow(means[i] - weightedMean, 2)));
+  const correction = sum(w.map((x, i) => Math.pow(1 - x / W, 2) / (ns[i] - 1)));
 
-  const numerator=A/(k-1);
-  const denominator=1+
-    (2*(k-2)/(k*k-1))*correction;
+  const numerator = A / (k - 1);
+  const denominator = 1 + (2 * (k - 2) / (k * k - 1)) * correction;
 
-  const F=numerator/denominator;
-  const df1=k-1;
-  const df2=(k*k-1)/(3*correction);
+  const F = numerator / denominator;
+  const df1 = k - 1;
+  const df2 = (k * k - 1) / (3 * correction);
 
-  return {
-    name:"Welch's ANOVA",
-    F,df1,df2,
-    p:pF(F,df1,df2)
-  };
+  return { name: "Welch's ANOVA", F, df1, df2, p: pF(F, df1, df2) };
 }
 
-// ---------- Studentized range distribution ----------
-// 數值積分計算 Tukey / Games-Howell 的 studentized range CDF
+function normalCDF(x) { return J.normal.cdf(x, 0, 1); }
+function normalPDF(x) { return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); }
 
-function normalCDF(x) {
-  return J.normal.cdf(x,0,1);
-}
+function rangeCDF(q, k, df) {
+  if (q <= 0) return 0;
+  if (!Number.isFinite(df) || df <= 0) return NaN;
 
-function normalPDF(x) {
-  return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
-}
+  const nx = 180, nv = 100, xmax = 7;
+  const vMax = Math.max(35, df + 10 * Math.sqrt(2 * df) + 20);
+  const dx = 2 * xmax / nx;
+  const dv = vMax / nv;
+  let total = 0;
 
-function rangeCDF(q,k,df) {
-  if(q<=0) return 0;
-  if(!Number.isFinite(df) || df<=0) return NaN;
+  for (let j = 0; j <= nv; j++) {
+    const v = j * dv;
+    if (v <= 0) continue;
+    const density = J.chisquare.pdf(v, df);
+    if (!Number.isFinite(density)) continue;
 
-  const nx=180;
-  const nv=100;
-  const xmax=7;
-  const vMax=Math.max(35,df+10*Math.sqrt(2*df)+20);
-
-  const dx=2*xmax/nx;
-  const dv=vMax/nv;
-
-  let total=0;
-
-  for(let j=0;j<=nv;j++) {
-    const v=j*dv;
-    if(v<=0) continue;
-
-    const density=J.chisquare.pdf(v,df);
-    if(!Number.isFinite(density)) continue;
-
-    const scale=q*Math.sqrt(v/df);
-    let inner=0;
-
-    for(let i=0;i<=nx;i++) {
-      const x=-xmax+i*dx;
-      const diff=Math.max(0,normalCDF(x+scale)-normalCDF(x));
-      const val=normalPDF(x)*Math.pow(diff,k-1);
-
-      const weight=(i===0||i===nx)?1:(i%2===0?2:4);
-      inner+=weight*val;
+    const scale = q * Math.sqrt(v / df);
+    let inner = 0;
+    for (let i = 0; i <= nx; i++) {
+      const x = -xmax + i * dx;
+      const diff = Math.max(0, normalCDF(x + scale) - normalCDF(x));
+      const val = normalPDF(x) * Math.pow(diff, k - 1);
+      const weight = (i === 0 || i === nx) ? 1 : (i % 2 === 0 ? 2 : 4);
+      inner += weight * val;
     }
-
-    inner*=dx/3;
-    const weight=(j===0||j===nv)?1:(j%2===0?2:4);
-    total+=weight*inner*density;
+    inner *= dx / 3;
+    const weight = (j === 0 || j === nv) ? 1 : (j % 2 === 0 ? 2 : 4);
+    total += weight * inner * density;
   }
-
-  return Math.max(0,Math.min(1,total*dv/3*k));
+  return Math.max(0, Math.min(1, total * dv / 3 * k));
 }
 
-function rangeP(q,k,df) {
-  return Math.max(0,Math.min(1,1-rangeCDF(q,k,df)));
+function rangeP(q, k, df) {
+  return Math.max(0, Math.min(1, 1 - rangeCDF(q, k, df)));
 }
-
-// ---------- Tukey's HSD ----------
 
 function tukey(groups) {
-  const k=groups.length;
-  const N=groups.reduce((s,g)=>s+g.values.length,0);
-  const pooledSS=sum(groups.map(g=>
-    sum(g.values.map(x=>Math.pow(x-mean(g.values),2)))
-  ));
-  const mse=pooledSS/(N-k);
-  const df=N-k;
-  const rows=[];
+  const k = groups.length;
+  const N = groups.reduce((s, g) => s + g.values.length, 0);
+  const pooledSS = sum(groups.map(g => sum(g.values.map(x => Math.pow(x - mean(g.values), 2)))));
+  const mse = pooledSS / (N - k);
+  const df = N - k;
+  const rows = [];
 
-  for(let i=0;i<k;i++) {
-    for(let j=i+1;j<k;j++) {
-      const a=groups[i],b=groups[j];
-      const diff=mean(a.values)-mean(b.values);
-      const se=Math.sqrt(mse/a.values.length);
-      const q=Math.abs(diff)/Math.sqrt(mse/a.values.length);
-      const p=rangeP(q,k,df);
-
-      rows.push({
-        a:a.name,b:b.name,
-        diff,se,stat:q,df,p,
-        method:"Tukey's HSD"
-      });
+  for (let i = 0; i < k; i++) {
+    for (let j = i + 1; j < k; j++) {
+      const a = groups[i], b = groups[j];
+      const diff = mean(a.values) - mean(b.values);
+      const se = Math.sqrt(mse * (1 / a.values.length + 1 / b.values.length) / 2);
+      const q = Math.abs(diff) / se;
+      const p = rangeP(q, k, df);
+      rows.push({ a: a.name, b: b.name, diff, se, stat: q, df, p, method: "Tukey's HSD" });
     }
   }
   return rows;
 }
-
-// ---------- Holm-Bonferroni ----------
 
 function holm(groups) {
-  const rows=[];
-
-  for(let i=0;i<groups.length;i++) {
-    for(let j=i+1;j<groups.length;j++) {
-      const a=groups[i],b=groups[j];
-      const va=variance(a.values),vb=variance(b.values);
-      const na=a.values.length,nb=b.values.length;
-
-      const diff=mean(a.values)-mean(b.values);
-      const se=Math.sqrt(va/na+vb/nb);
-      const t=Math.abs(diff)/se;
-
-      const df=Math.pow(va/na+vb/nb,2)/
-        (Math.pow(va/na,2)/(na-1)+
-         Math.pow(vb/nb,2)/(nb-1));
-
-      rows.push({
-        a:a.name,b:b.name,
-        diff,se,stat:t,df,
-        rawP:pT(t,df),
-        p:0,
-        method:"Holm-Bonferroni"
-      });
+  const rows = [];
+  for (let i = 0; i < groups.length; i++) {
+    for (let j = i + 1; j < groups.length; j++) {
+      const a = groups[i], b = groups[j];
+      const va = variance(a.values), vb = variance(b.values);
+      const na = a.values.length, nb = b.values.length;
+      const diff = mean(a.values) - mean(b.values);
+      const se = Math.sqrt(va / na + vb / nb);
+      const t = Math.abs(diff) / se;
+      const df = Math.pow(va / na + vb / nb, 2) / (Math.pow(va / na, 2) / (na - 1) + Math.pow(vb / nb, 2) / (nb - 1));
+      rows.push({ a: a.name, b: b.name, diff, se, stat: t, df, rawP: pT(t, df), p: 0, method: "Holm-Bonferroni" });
     }
   }
-
-  const sorted=[...rows].sort((a,b)=>a.rawP-b.rawP);
-  const m=sorted.length;
-  let running=0;
-
-  sorted.forEach((r,i)=>{
-    running=Math.max(running,(m-i)*r.rawP);
-    r.p=Math.min(1,running);
+  const sorted = [...rows].sort((a, b) => a.rawP - b.rawP);
+  const m = sorted.length;
+  let running = 0;
+  sorted.forEach((r, i) => {
+    running = Math.max(running, (m - i) * r.rawP);
+    r.p = Math.min(1, running);
   });
-
   return rows;
 }
-
-// ---------- Games-Howell ----------
 
 function gamesHowell(groups) {
-  const k=groups.length;
-  const rows=[];
-
-  for(let i=0;i<k;i++) {
-    for(let j=i+1;j<k;j++) {
-      const a=groups[i],b=groups[j];
-      const na=a.values.length,nb=b.values.length;
-      const va=variance(a.values),vb=variance(b.values);
-
-      const diff=mean(a.values)-mean(b.values);
-      const se=Math.sqrt(va/na+vb/nb);
-
-      const t=Math.abs(diff)/se;
-
-      const df=Math.pow(va/na+vb/nb,2)/
-        (Math.pow(va/na,2)/(na-1)+
-         Math.pow(vb/nb,2)/(nb-1));
-
-      const q=Math.sqrt(2)*t;
-      const p=rangeP(q,k,df);
-
-      rows.push({
-        a:a.name,b:b.name,
-        diff,se,stat:q,df,p,
-        method:"Games-Howell"
-      });
+  const k = groups.length;
+  const rows = [];
+  for (let i = 0; i < k; i++) {
+    for (let j = i + 1; j < k; j++) {
+      const a = groups[i], b = groups[j];
+      const na = a.values.length, nb = b.values.length;
+      const va = variance(a.values), vb = variance(b.values);
+      const diff = mean(a.values) - mean(b.values);
+      const se = Math.sqrt(va / na + vb / nb);
+      const t = Math.abs(diff) / se;
+      const df = Math.pow(va / na + vb / nb, 2) / (Math.pow(va / na, 2) / (na - 1) + Math.pow(vb / nb, 2) / (nb - 1));
+      const q = Math.sqrt(2) * t;
+      const p = rangeP(q, k, df);
+      rows.push({ a: a.name, b: b.name, diff, se, stat: q, df, p, method: "Games-Howell" });
     }
   }
   return rows;
 }
-
-// ---------- 主分析 ----------
-
 function analyze() {
-  const error=document.getElementById("error");
-  error.textContent="";
+  const error = document.getElementById("error");
+  error.textContent = "";
 
   try {
-    if(!window.jStat || !window.XLSX)
-      throw new Error("統計套件尚未載入，請確認網路連線。");
+    if (!window.jStat || !window.XLSX) throw new Error("統計套件尚未載入，請確認網路連線。");
+    const groups = getData();
+    const desc = descriptive(groups);
+    const lev = levene(groups);
 
-    const groups=getData();
-    const desc=descriptive(groups);
-    const lev=levene(groups);
+    let main, post = [], postName = "無（整體未達顯著）";
+    let notes = [];
 
-    let main,post=[],postName="無（整體未達顯著）";
-    let notes=[];
-
-    if(lev.p>=alpha) {
-      main=oneWay(groups);
+    if (lev.p >= alpha) {
+      main = oneWay(groups);
       notes.push("Levene's test 未達顯著，未發現足以拒絕變異數同質性的證據。");
-
-      if(main.p<alpha) {
-        const equal=groups.every(g=>
-          g.values.length===groups[0].values.length
-        );
-
-        if(equal) {
-          post=tukey(groups);
-          postName="Tukey's HSD";
+      if (main.p < alpha) {
+        const equal = groups.every(g => g.values.length === groups[0].values.length);
+        if (equal) {
+          post = tukey(groups);
+          postName = "Tukey's HSD";
         } else {
-          post=holm(groups);
-          postName="Holm-Bonferroni";
+          post = holm(groups);
+          postName = "Holm-Bonferroni";
         }
       }
     } else {
-      main=welch(groups);
+      main = welch(groups);
       notes.push("Levene's test 達顯著，採用 Welch's ANOVA。");
-
-      if(main.p<alpha) {
-        post=gamesHowell(groups);
-        postName="Games-Howell";
+      if (main.p < alpha) {
+        post = gamesHowell(groups);
+        postName = "Games-Howell";
       }
     }
 
-    if(main.p>=alpha)
-      notes.push("整體檢定未達顯著，不進行事後檢定。");
-    else
-      notes.push("整體檢定達顯著，進行兩兩比較。");
+    if (main.p >= alpha) notes.push("整體檢定未達顯著，不進行事後檢定。");
+    else notes.push("整體檢定達顯著，進行兩兩比較。");
 
-    if(groups.length<3)
-      notes.push("目前僅有兩組；仍依設定流程進行兩組比較。");
+    if (groups.length < 3) notes.push("目前僅有兩組；仍依設定流程進行兩組比較。");
 
-    lastResult={groups,desc,lev,main,post,postName,notes};
-
+    lastResult = { groups, desc, lev, main, post, postName, notes };
     renderResult(lastResult);
-
-  } catch(e) {
-    error.textContent=e.message;
+  } catch (e) {
+    error.textContent = e.message;
   }
 }
-
-// ---------- 顯示結果 ----------
 
 function renderResult(r) {
-  document.getElementById("result").style.display="block";
+  document.getElementById("result").style.display = "block";
+  const sig = r.main.p < alpha;
 
-  const sig=r.main.p<alpha;
+  document.getElementById("metrics").innerHTML =
+    '<div class="metric"><small>Levene\'s Test（p 值）</small><strong>' + pFmt(r.lev.p) + '</strong><br>' +
+    '<span class="status ' + (r.lev.p >= alpha ? 'pass' : 'fail') + '">' + (r.lev.p >= alpha ? '變異數同質' : '變異數不同質') + '</span></div>' +
+    '<div class="metric"><small>主要檢定</small><strong>' + r.main.name + '</strong></div>' +
+    '<div class="metric"><small>F 統計量</small><strong>' + fmt(r.main.F) + '</strong></div>' +
+    '<div class="metric"><small>自由度（df1, df2）</small><strong>' + fmt(r.main.df1, 2) + ', ' + fmt(r.main.df2, 2) + '</strong></div>' +
+    '<div class="metric"><small>整體檢定 p 值</small><strong>' + pFmt(r.main.p) + '</strong><br>' +
+    '<span class="status ' + (sig ? 'fail' : 'pass') + '">' + (sig ? '達統計顯著' : '未達統計顯著') + '</span></div>' +
+    '<div class="metric"><small>事後檢定</small><strong>' + r.postName + '</strong></div>';
 
-  document.getElementById("metrics").innerHTML=`
-    <div class="metric">
-      <small>Levene's Test（p 值）</small>
-      <strong>${pFmt(r.lev.p)}</strong>
-      <br><span class="status ${r.lev.p>=alpha?'pass':'fail'}">
-        ${r.lev.p>=alpha?'變異數同質':'變異數不同質'}
-      </span>
-    </div>
-    <div class="metric">
-      <small>主要檢定</small>
-      <strong>${r.main.name}</strong>
-    </div>
-    <div class="metric">
-      <small>F 統計量</small>
-      <strong>${fmt(r.main.F)}</strong>
-    </div>
-    <div class="metric">
-      <small>自由度（df1, df2）</small>
-      <strong>${fmt(r.main.df1,2)}, ${fmt(r.main.df2,2)}</strong>
-    </div>
-    <div class="metric">
-      <small>整體檢定 p 值</small>
-      <strong>${pFmt(r.main.p)}</strong>
-      <br><span class="status ${sig?'fail':'pass'}">
-        ${sig?'達統計顯著':'未達統計顯著'}
-      </span>
-    </div>
-    <div class="metric">
-      <small>事後檢定</small>
-      <strong>${r.postName}</strong>
-    </div>
-  `;
+  document.getElementById("decision").innerHTML =
+    '<p>① Levene\'s Test：' + pFmt(r.lev.p) + ' → ' + (r.lev.p >= alpha ? '變異數同質' : '變異數不同質') + '</p>' +
+    '<p>② 主要檢定：' + r.main.name + ' → F = ' + fmt(r.main.F) + '，p = ' + pFmt(r.main.p) + '</p>' +
+    '<p>③ 顯著性判定：<span class="status ' + (sig ? 'fail' : 'pass') + '">' + (sig ? 'p < 0.05，達顯著' : 'p ≥ 0.05，未達顯著') + '</span></p>' +
+    '<p>④ 事後檢定：' + r.postName + '</p>';
 
-  document.getElementById("decision").innerHTML=`
-    <p>① Levene's Test：${pFmt(r.lev.p)}
-    → ${r.lev.p>=alpha?'變異數同質':'變異數不同質'}</p>
-    <p>② 主要檢定：${r.main.name}
-    → F = ${fmt(r.main.F)}，p = ${pFmt(r.main.p)}</p>
-    <p>③ 顯著性判定：
-    <span class="status ${sig?'fail':'pass'}">
-      ${sig?'p < 0.05，達顯著':'p ≥ 0.05，未達顯著'}
-    </span></p>
-    <p>④ 事後檢定：${r.postName}</p>
-  `;
+  const letters = getSignificanceLetters(r);
 
-  document.getElementById("descTable").innerHTML=`
-    <thead><tr>
-      <th>組別</th><th>N</th><th>平均數</th>
-      <th>標準差</th><th>中位數</th>
-      <th>最小值</th><th>最大值</th>
-    </tr></thead>
-    <tbody>
-    ${r.desc.map(d=>`
-      <tr>
-        <td>${escapeHTML(d.name)}</td>
-        <td>${d.n}</td>
-        <td>${fmt(d.mean)}</td>
-        <td>${fmt(d.sd)}</td>
-        <td>${fmt(d.median)}</td>
-        <td>${fmt(d.min)}</td>
-        <td>${fmt(d.max)}</td>
-      </tr>
-    `).join("")}
-    </tbody>
-  `;
+  const descBody = r.desc.map((d, idx) =>
+    '<tr><td>' + escapeHTML(d.name) + '</td><td>' + d.n + '</td><td>' + fmt(d.mean) + '</td><td>' + fmt(d.sd) + '</td>' +
+    '<td><span class="status neutral">' + letters[idx] + '</span></td><td>' + fmt(d.median) + '</td><td>' + fmt(d.min) + '</td><td>' + fmt(d.max) + '</td></tr>'
+  ).join("");
 
-  const postTable=document.getElementById("postTable");
+  document.getElementById("descTable").innerHTML =
+    '<thead><tr><th>組別</th><th>N</th><th>平均數</th><th>標準差</th><th>分組</th><th>中位數</th><th>最小值</th><th>最大值</th></tr></thead>' +
+    '<tbody>' + descBody + '</tbody>';
 
-  if(r.post.length===0) {
-    postTable.innerHTML="<tr><td>無事後檢定資料</td></tr>";
+  const postTable = document.getElementById("postTable");
+  if (r.post.length === 0) {
+    postTable.innerHTML = '<tbody><tr><td>無事後檢定資料</td></tr></tbody>';
   } else {
-    postTable.innerHTML=`
-      <thead><tr>
-        <th>組別 A</th><th>組別 B</th>
-        <th>平均差（A-B）</th>
-        <th>統計量</th><th>自由度</th>
-        <th>調整後 p 值</th><th>判定</th>
-      </tr></thead>
-      <tbody>
-      ${r.post.map(x=>`
-        <tr>
-          <td>${escapeHTML(x.a)}</td>
-          <td>${escapeHTML(x.b)}</td>
-          <td>${fmt(x.diff)}</td>
-          <td>${fmt(x.stat)}</td>
-          <td>${fmt(x.df,2)}</td>
-          <td>${pFmt(x.p)}</td>
-          <td>
-            <span class="status ${x.p<alpha?'fail':'pass'}">
-              ${x.p<alpha?'顯著':'不顯著'}
-            </span>
-          </td>
-        </tr>
-      `).join("")}
-      </tbody>
-    `;
+    const postBody = r.post.map(x =>
+      '<tr><td>' + escapeHTML(x.a) + '</td><td>' + escapeHTML(x.b) + '</td><td>' + fmt(x.diff) + '</td><td>' + fmt(x.stat) + '</td>' +
+      '<td>' + fmt(x.df, 2) + '</td><td>' + pFmt(x.p) + '</td>' +
+      '<td><span class="status ' + (x.p < alpha ? 'fail' : 'pass') + '">' + (x.p < alpha ? '顯著' : '不顯著') + '</span></td></tr>'
+    ).join("");
+    postTable.innerHTML =
+      '<thead><tr><th>組別 A</th><th>組別 B</th><th>平均差（A-B）</th><th>統計量</th><th>自由度</th><th>調整後 p 值</th><th>判定</th></tr></thead>' +
+      '<tbody>' + postBody + '</tbody>';
   }
 
-  document.getElementById("notes").innerHTML=
-    "<strong>分析註記</strong><br>"+
-    r.notes.map(x=>"• "+x).join("<br>")+
-    "<br>• 顯著水準 α = 0.05"+
-    "<br>• 事後檢定 p 值已依各方法進行相應調整。";
+  document.getElementById("notes").innerHTML =
+    '<strong>分析註記</strong><br>' + r.notes.map(x => '• ' + x).join('<br>') +
+    '<br>• 顯著水準 α = 0.05<br>• 相同分組字母代表兩組間無顯著差異（p ≥ 0.05）。';
 
-  document.getElementById("result").scrollIntoView({
-    behavior:"smooth",block:"start"
-  });
+  document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-
-// ==========================================
-// Excel 報表輔助函數
-// ==========================================
-
-// 產生顯著性分組字母（Compact Letter Display）
 function getSignificanceLetters(r) {
   const n = r.groups.length;
-  const means = r.groups.map(g =>
-    g.values.reduce((a,b)=>a+b,0)/g.values.length
-  );
+  const means = r.groups.map(g => g.values.reduce((a, b) => a + b, 0) / g.values.length);
+  if (!r.post.length) return r.groups.map(() => "—");
 
-  if (!r.post.length) return r.groups.map(()=>"—");
-
-  // 不顯著的組別建立連線
-  const adj = Array.from({length:n},()=>new Set());
-
-  r.post.forEach(p=>{
-    if(p.p >= alpha) {
-      const i=r.groups.findIndex(g=>g.name===p.a);
-      const j=r.groups.findIndex(g=>g.name===p.b);
-      if(i>=0 && j>=0) {
-        adj[i].add(j);
-        adj[j].add(i);
-      }
+  const adj = Array.from({ length: n }, () => new Set());
+  r.post.forEach(p => {
+    if (p.p >= alpha) {
+      const i = r.groups.findIndex(g => g.name === p.a);
+      const j = r.groups.findIndex(g => g.name === p.b);
+      if (i >= 0 && j >= 0) { adj[i].add(j); adj[j].add(i); }
     }
   });
 
-  // Bron-Kerbosch：找出最大不顯著群組
-  const cliques=[];
-
-  function bron(R,P,X) {
-    if(P.size===0 && X.size===0) {
-      cliques.push([...R]);
-      return;
-    }
-
-    const candidates=[...P];
-    for(const v of candidates) {
-      const neighbors=adj[v];
-      bron(
-        [...R,v],
-        new Set([...P].filter(x=>neighbors.has(x))),
-        new Set([...X].filter(x=>neighbors.has(x)))
-      );
+  const cliques = [];
+  function bron(R, P, X) {
+    if (P.size === 0 && X.size === 0) { cliques.push([...R]); return; }
+    const candidates = [...P];
+    for (const v of candidates) {
+      const neighbors = adj[v];
+      bron([...R, v], new Set([...P].filter(x => neighbors.has(x))), new Set([...X].filter(x => neighbors.has(x))));
       P.delete(v);
       X.add(v);
     }
   }
+  bron([], new Set(Array.from({ length: n }, (_, i) => i)), new Set());
 
-  bron([],new Set(Array.from({length:n},(_,i)=>i)),new Set());
-
-  // 依群組平均數排列字母
-  cliques.sort((a,b)=>{
-    const ma=a.reduce((s,i)=>s+means[i],0)/a.length;
-    const mb=b.reduce((s,i)=>s+means[i],0)/b.length;
-    return mb-ma;
+  cliques.sort((a, b) => {
+    const ma = a.reduce((s, i) => s + means[i], 0) / a.length;
+    const mb = b.reduce((s, i) => s + means[i], 0) / b.length;
+    return mb - ma;
   });
 
   function letter(index) {
-    let s="";
+    let s = "";
     do {
-      s=String.fromCharCode(97+index%26)+s;
-      index=Math.floor(index/26)-1;
-    } while(index>=0);
+      s = String.fromCharCode(97 + index % 26) + s;
+      index = Math.floor(index / 26) - 1;
+    } while (index >= 0);
     return s;
   }
 
-  const result=Array(n).fill("");
-
-  cliques.forEach((clique,index)=>{
-    clique.forEach(i=>{
-      result[i]+=letter(index)+" ";
-    });
+  const result = Array(n).fill("");
+  cliques.forEach((clique, index) => {
+    clique.forEach(i => { result[i] += letter(index) + " "; });
   });
-
-  return result.map(x=>x.trim() || "—");
+  return result.map(x => x.trim() || "—");
 }
 
-
-// ==========================================
-// Excel 排版工具
-// ==========================================
-
-function makeSheet(rows, widths, merges=[]) {
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-
-  ws["!cols"]=widths.map(w=>({wch:w}));
-  ws["!merges"]=merges;
-
-  // 統一數值格式
-  Object.keys(ws).forEach(key=>{
-    if(key[0]==="!") return;
-    const cell=ws[key];
-
-    if(typeof cell.v==="number") {
-      cell.z="0.0000";
-    }
+function makeSheet(rows, widths, merges = []) {
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"] = widths.map(w => ({ wch: w }));
+  ws["!merges"] = merges;
+  Object.keys(ws).forEach(key => {
+    if (key[0] === "!") return;
+    const cell = ws[key];
+    if (typeof cell.v === "number") cell.z = "0.0000";
   });
-
-  // 設定列高
-  ws["!rows"]=rows.map((row,i)=>({
-    hpt:i===0?28:(row.length===1?23:20)
-  }));
-
+  ws["!rows"] = rows.map((row, i) => ({ hpt: i === 0 ? 28 : (row.length === 1 ? 23 : 20) }));
   return ws;
 }
 
 function addExcelSection(rows, merges, title, colCount) {
-  const row=rows.length;
+  const row = rows.length;
   rows.push([title]);
-  if(colCount>1) {
-    merges.push({
-      s:{r:row,c:0},
-      e:{r:row,c:colCount-1}
-    });
-  }
+  if (colCount > 1) merges.push({ s: { r: row, c: 0 }, e: { r: row, c: colCount - 1 } });
 }
 
 function addExcelTitle(rows, merges, title, colCount) {
-  const row=rows.length;
+  const row = rows.length;
   rows.push([title]);
-  if(colCount>1) {
-    merges.push({
-      s:{r:row,c:0},
-      e:{r:row,c:colCount-1}
-    });
-  }
+  if (colCount > 1) merges.push({ s: { r: row, c: 0 }, e: { r: row, c: colCount - 1 } });
 }
 
-
-// ==========================================
-// 正式 Excel 匯出
-// ==========================================
-
 function exportExcel() {
-  if(!lastResult) {
-    alert("請先完成統計分析！");
-    return;
-  }
+  if (!lastResult) { alert("請先完成統計分析！"); return; }
+  const r = lastResult;
+  const wb = XLSX.utils.book_new();
+  const letters = getSignificanceLetters(r);
+  const lettersAvailable = r.post.length > 0;
 
-  const r=lastResult;
-  const wb=XLSX.utils.book_new();
-
-  const letters=getSignificanceLetters(r);
-  const lettersAvailable=r.post.length>0;
-
-  // ----------------------------------------
-  // 工作表 1：檢定總結與註記
-  // ----------------------------------------
-
-  const s1=[];
-  const m1=[];
-  const c1=3;
-
-  addExcelTitle(s1,m1,"實驗統計分析報告｜檢定總結與註記",c1);
+  // 工作表 1
+  const s1 = [], m1 = [], c1 = 3;
+  addExcelTitle(s1, m1, "實驗統計分析報告｜檢定總結與註記", c1);
   s1.push([]);
-  s1.push(["分析項目","統計值","判定"]);
+  s1.push(["分析項目", "統計值", "判定"]);
+  addExcelSection(s1, m1, "一、變異數同質性檢定（Levene's Test）", c1);
+  s1.push(["檢定方法", "以中位數為中心（Median-centered）", ""]);
+  s1.push(["Levene F-value", r.lev.F, ""]);
+  s1.push(["自由度（df1）", r.lev.df1, ""]);
+  s1.push(["自由度（df2）", r.lev.df2, ""]);
+  s1.push(["Levene p-value", r.lev.p, r.lev.p >= alpha ? "變異數同質" : "變異數不同質"]);
+  s1.push(["顯著性判定", "", r.lev.p >= alpha ? "p ≥ 0.05" : "p < 0.05"]);
 
-  addExcelSection(s1,m1,"一、變異數同質性檢定（Levene's Test）",c1);
+  addExcelSection(s1, m1, "二、整體變異數分析（Overall Test）", c1);
+  s1.push(["採用檢定", r.main.name, ""]);
+  s1.push(["F-value", r.main.F, ""]);
+  s1.push(["組間自由度（df between）", r.main.df1, ""]);
+  s1.push(["組內自由度（df within）", r.main.df2, ""]);
+  s1.push(["p-value", r.main.p, ""]);
+  s1.push(["顯著性判定", "", r.main.p < alpha ? "達顯著（p < 0.05）" : "未達顯著（p ≥ 0.05）"]);
 
-  s1.push(["檢定方法","以中位數為中心（Median-centered）",""]);
-  s1.push(["Levene F-value",r.lev.F,""]);
-  s1.push(["自由度（df1）",r.lev.df1,""]);
-  s1.push(["自由度（df2）",r.lev.df2,""]);
-  s1.push(["Levene p-value",r.lev.p,
-    r.lev.p>=alpha?"變異數同質":"變異數不同質"]);
-  s1.push(["顯著性判定","",
-    r.lev.p>=alpha?"p ≥ 0.05":"p < 0.05"]);
-
-  addExcelSection(s1,m1,"二、整體變異數分析（Overall Test）",c1);
-
-  s1.push(["採用檢定",r.main.name,""]);
-  s1.push(["F-value",r.main.F,""]);
-  s1.push(["組間自由度（df between）",r.main.df1,""]);
-  s1.push(["組內自由度（df within）",r.main.df2,""]);
-  s1.push(["p-value",r.main.p,""]);
-  s1.push(["顯著性判定","",
-    r.main.p<alpha?"達顯著（p < 0.05）":"未達顯著（p ≥ 0.05）"]);
-
-  if(r.main.name==="One-way ANOVA") {
-    s1.push(["SS between",r.main.ssb,""]);
-    s1.push(["SS within",r.main.ssw,""]);
-    s1.push(["MS between",r.main.msb,""]);
-    s1.push(["MS within",r.main.msw,""]);
+  if (r.main.name === "One-way ANOVA") {
+    s1.push(["SS between", r.main.ssb, ""]);
+    s1.push(["SS within", r.main.ssw, ""]);
+    s1.push(["MS between", r.main.msb, ""]);
+    s1.push(["MS within", r.main.msw, ""]);
   }
 
-  addExcelSection(s1,m1,"三、事後檢定方法",c1);
+  addExcelSection(s1, m1, "三、事後檢定方法", c1);
+  s1.push(["採用方法", r.postName, ""]);
+  s1.push(["比較組數", r.post.length, ""]);
+  s1.push(["顯著水準 α", alpha, ""]);
 
-  s1.push(["採用方法",r.postName,""]);
-  s1.push(["比較組數",r.post.length,""]);
-  s1.push(["顯著水準 α",alpha,""]);
-
-  addExcelSection(s1,m1,"四、統計分析流程與判定說明",c1);
-
-  r.notes.forEach(note=>s1.push([note]));
-
+  addExcelSection(s1, m1, "四、統計分析流程與判定說明", c1);
+  r.notes.forEach(note => s1.push([note]));
   s1.push([""]);
-  addExcelSection(s1,m1,"五、統計方法與註記",c1);
-
+  addExcelSection(s1, m1, "五、統計方法與註記", c1);
   [
     "1. Levene's Test：以各組中位數為基準計算絕對偏差。",
     "2. 變異數同質時，使用標準 One-way ANOVA。",
@@ -982,192 +765,88 @@ function exportExcel() {
     "8. SD 為樣本標準差；SE = SD / √N。",
     "9. 顯著性分組字母：相同字母代表兩組差異未達顯著。",
     "10. 統計推論仍須考慮獨立性、殘差分布與實驗設計。"
-  ].forEach(x=>s1.push([x]));
+  ].forEach(x => s1.push([x]));
 
-  const ws1=makeSheet(s1,[48,28,30],m1);
-  XLSX.utils.book_append_sheet(wb,ws1,"1_檢定總結與註記");
+  XLSX.utils.book_append_sheet(wb, makeSheet(s1, [48, 28, 30], m1), "1_檢定總結與註記");
 
+  // 工作表 2
+  const s2 = [], m2 = [];
+  const maxN = Math.max(...r.groups.map(g => g.values.length));
+  const rawHeaders = ["組別", "N", ...Array.from({ length: maxN }, (_, i) => "n" + (i + 1))];
 
-  // ----------------------------------------
-  // 工作表 2：原始數據 + 描述性統計
-  // ----------------------------------------
-
-  const s2=[];
-  const m2=[];
-
-  const maxN=Math.max(...r.groups.map(g=>g.values.length));
-  const rawHeaders=["組別","N",
-    ...Array.from({length:maxN},(_,i)=>"n"+(i+1))
-  ];
-
-  addExcelTitle(s2,m2,"實驗統計分析報告｜原始數據與描述性統計",rawHeaders.length);
-
+  addExcelTitle(s2, m2, "實驗統計分析報告｜原始數據與描述性統計", rawHeaders.length);
   s2.push([]);
-  addExcelSection(s2,m2,"一、原始數據",rawHeaders.length);
+  addExcelSection(s2, m2, "一、原始數據", rawHeaders.length);
   s2.push(rawHeaders);
-
-  r.groups.forEach(g=>{
-    s2.push([
-      g.name,
-      g.values.length,
-      ...g.values
-    ]);
-  });
+  r.groups.forEach(g => s2.push([g.name, g.values.length, ...g.values]));
 
   s2.push([]);
-  addExcelSection(s2,m2,"二、描述性統計",8);
-
-  s2.push([
-    "組別","N","Mean","SD","SE",
-    "Median","Min","Max"
-  ]);
-
-  r.desc.forEach(d=>{
-    s2.push([
-      d.name,
-      d.n,
-      d.mean,
-      d.sd,
-      d.sd/Math.sqrt(d.n),
-      d.median,
-      d.min,
-      d.max
-    ]);
-  });
+  addExcelSection(s2, m2, "二、描述性統計", 8);
+  s2.push(["組別", "N", "Mean", "SD", "SE", "Median", "Min", "Max"]);
+  r.desc.forEach(d => s2.push([d.name, d.n, d.mean, d.sd, d.sd / Math.sqrt(d.n), d.median, d.min, d.max]));
 
   s2.push([]);
-  addExcelSection(s2,m2,"三、Mean ± SD 與顯著性分組",4);
-
-  s2.push([
-    "組別","Mean ± SD","分組","樣本數 N"
-  ]);
-
-  r.desc.forEach((d,i)=>{
-    s2.push([
-      d.name,
-      d.mean.toFixed(2)+" ± "+d.sd.toFixed(2),
-      lettersAvailable?letters[i]:"未進行事後檢定",
-      d.n
-    ]);
-  });
+  addExcelSection(s2, m2, "三、Mean ± SD 與顯著性分組", 4);
+  s2.push(["組別", "Mean ± SD", "分組", "樣本數 N"]);
+  r.desc.forEach((d, i) => s2.push([d.name, d.mean.toFixed(2) + " ± " + d.sd.toFixed(2), lettersAvailable ? letters[i] : "未進行事後檢定", d.n]));
 
   s2.push([]);
-  addExcelSection(s2,m2,"四、分組判讀說明",4);
+  addExcelSection(s2, m2, "四、分組判讀說明", 4);
   s2.push(["相同字母代表組間差異未達統計顯著（p ≥ 0.05）。"]);
   s2.push(["不同且沒有共同字母代表組間差異達統計顯著（p < 0.05）。"]);
 
-  const ws2=makeSheet(
-    s2,
-    [23,15,...Array(maxN).fill(15),15,15,15,15,25],
-    m2
-  );
+  XLSX.utils.book_append_sheet(wb, makeSheet(s2, [23, 15, ...Array(maxN).fill(15), 15, 15, 15, 15, 25], m2), "2_各組描述性統計");
 
-  XLSX.utils.book_append_sheet(wb,ws2,"2_各組描述性統計");
-
-
-  // ----------------------------------------
-  // 工作表 3：前置檢定 + 事後兩兩比較
-  // ----------------------------------------
-
-  const s3=[];
-  const m3=[];
-  const c3=11;
-
-  addExcelTitle(s3,m3,"實驗統計分析報告｜事後檢定與兩兩比較",c3);
+  // 工作表 3
+  const s3 = [], m3 = [], c3 = 11;
+  addExcelTitle(s3, m3, "實驗統計分析報告｜事後檢定與兩兩比較", c3);
+  s3.push([]);
+  addExcelSection(s3, m3, "一、前置檢定（Preliminary Tests）", c3);
+  s3.push(["檢定項目", "統計方法", "統計量", "df1", "df2", "p-value", "顯著性判定"]);
+  s3.push(["Levene's Test", "Median-centered", r.lev.F, r.lev.df1, r.lev.df2, r.lev.p, r.lev.p >= alpha ? "不顯著" : "顯著"]);
+  s3.push([r.main.name, r.main.name, r.main.F, r.main.df1, r.main.df2, r.main.p, r.main.p < alpha ? "顯著" : "不顯著"]);
 
   s3.push([]);
-  addExcelSection(s3,m3,"一、前置檢定（Preliminary Tests）",c3);
+  addExcelSection(s3, m3, "二、事後檢定兩兩比較（Pairwise Comparisons）", c3);
+  s3.push(["組別 A", "組別 B", "Mean A", "Mean B", "Mean Difference (A-B)", "Standard Error", "統計量", "df", "Raw p-value", "Adjusted p-value", "結果"]);
 
-  s3.push([
-    "檢定項目","統計方法","統計量",
-    "df1","df2","p-value","顯著性判定"
-  ]);
-
-  s3.push([
-    "Levene's Test","Median-centered",
-    r.lev.F,r.lev.df1,r.lev.df2,
-    r.lev.p,
-    r.lev.p>=alpha?"不顯著":"顯著"
-  ]);
-
-  s3.push([
-    r.main.name,r.main.name,
-    r.main.F,r.main.df1,r.main.df2,
-    r.main.p,
-    r.main.p<alpha?"顯著":"不顯著"
-  ]);
-
-  s3.push([]);
-  addExcelSection(s3,m3,"二、事後檢定兩兩比較（Pairwise Comparisons）",c3);
-
-  s3.push([
-    "組別 A",
-    "組別 B",
-    "Mean A",
-    "Mean B",
-    "Mean Difference (A-B)",
-    "Standard Error",
-    "統計量",
-    "df",
-    "Raw p-value",
-    "Adjusted p-value",
-    "結果"
-  ]);
-
-  if(r.post.length===0) {
+  if (r.post.length === 0) {
     s3.push(["整體檢定未達顯著，未進行事後檢定。"]);
   } else {
-    r.post.forEach(x=>{
-      const ga=r.groups.find(g=>g.name===x.a);
-      const gb=r.groups.find(g=>g.name===x.b);
-
+    r.post.forEach(x => {
+      const ga = r.groups.find(g => g.name === x.a);
+      const gb = r.groups.find(g => g.name === x.b);
       s3.push([
-        x.a,
-        x.b,
-        ga?ga.values.reduce((a,b)=>a+b,0)/ga.values.length:null,
-        gb?gb.values.reduce((a,b)=>a+b,0)/gb.values.length:null,
-        x.diff,
-        x.se,
-        x.stat,
-        x.df,
-        x.rawP!==undefined?x.rawP:x.p,
-        x.p,
-        x.p<alpha?"顯著":"不顯著"
+        x.a, x.b,
+        ga ? ga.values.reduce((a, b) => a + b, 0) / ga.values.length : null,
+        gb ? gb.values.reduce((a, b) => a + b, 0) / gb.values.length : null,
+        x.diff, x.se, x.stat, x.df,
+        x.rawP !== undefined ? x.rawP : x.p,
+        x.p, x.p < alpha ? "顯著" : "不顯著"
       ]);
     });
   }
 
   s3.push([]);
-  addExcelSection(s3,m3,"三、事後檢定判讀",c3);
-  s3.push(["顯著水準 α",alpha]);
-  s3.push(["採用檢定方法",r.postName]);
+  addExcelSection(s3, m3, "三、事後檢定判讀", c3);
+  s3.push(["顯著水準 α", alpha]);
+  s3.push(["採用檢定方法", r.postName]);
   s3.push(["Adjusted p-value < 0.05：組間差異達統計顯著。"]);
   s3.push(["Adjusted p-value ≥ 0.05：組間差異未達統計顯著。"]);
 
-  const ws3=makeSheet(
-    s3,
-    [19,19,15,15,24,19,15,13,19,20,17],
-    m3
-  );
+  XLSX.utils.book_append_sheet(wb, makeSheet(s3, [19, 19, 15, 15, 24, 19, 15, 13, 19, 20, 17], m3), "3_事後檢定兩兩比較");
 
-  XLSX.utils.book_append_sheet(wb,ws3,"3_事後檢定兩兩比較");
-
-
-  // ----------------------------------------
   // 輸出 Excel
-  // ----------------------------------------
-
-  const now=new Date();
-  const date=now.getFullYear()+
-    String(now.getMonth()+1).padStart(2,"0")+
-    String(now.getDate()).padStart(2,"0");
-
-  XLSX.writeFile(
-    wb,
-    "實驗統計完整報告_"+date+".xlsx"
-  );
+  const now = new Date();
+  const date = now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
+  XLSX.writeFile(wb, "實驗統計完整報告_" + date + ".xlsx");
 }
 
+// 網頁載入完成後，自動初始化預設 2 組空白輸入框
+window.addEventListener("DOMContentLoaded", () => {
+  addGroup();
+  addGroup();
+});
 </script>
 </body>
 </html>
